@@ -21,7 +21,7 @@ require dirname(__FILE__) . '/PHPMailer/SMTP.php';
 require dirname(__FILE__) . '/PHPMailer/Exception.php';
 
 /**
- * typecho评论邮件提醒插件/用户账号密码找回插件,要求typecho1.2及以上<br>其他付费产品：<a href="https://typecho.fans/"target="_blank" rel="noopener noreferrer">https://typecho.fans/</a>
+ * typecho评论邮件提醒插件/用户账号密码找回插件,要求typecho1.2及以上<br>其他付费产品：<a href="https://shop.typecho.show/"target="_blank" rel="noopener noreferrer">https://shop.typecho.show/</a>
  * 
  * @package CommentNotifier
  * @author 泽泽社长
