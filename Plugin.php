@@ -54,7 +54,7 @@ class Plugin implements PluginInterface
         Helper::addRoute('password_forgot', '/password/forgot', 'CommentNotifier_Widget', 'doForgot');
         Helper::addRoute('password_reset', '/password/reset', 'CommentNotifier_Widget', 'doReset');
         \Typecho\Plugin::factory('admin/footer.php')->end =  __CLASS__ . '::footerjs';
-        return _t('请配置邮箱SMTP选项!');
+        return _t('请配置插件设置里的选项!');
     }
 
     /**
@@ -394,6 +394,22 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
     private static function sendMail($comment, array $recipients, $type)
     {
         if (empty($recipients)) return; // 没有收信人
+
+        // 按邮箱去重（忽略大小写）并过滤空邮箱，避免同一收件人收到多封提醒
+        $unique = [];
+        foreach ($recipients as $recipient) {
+            $mail = trim($recipient['mail'] ?? '');
+            if ($mail === '') {
+                continue;
+            }
+            $key = strtolower($mail);
+            if (!isset($unique[$key])) {
+                $recipient['mail'] = $mail;
+                $unique[$key] = $recipient;
+            }
+        }
+        if (empty($unique)) return; // 过滤后没有有效收信人
+
             // 获取系统配置选项
             $options = Options::alloc();
             $plugin = $options->plugin('CommentNotifier');
@@ -404,7 +420,8 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
             } else {
                 $Subject = '你的《' . $comment->title . '》文章有了新的评论';
             }
-            foreach ($recipients as $recipient) {
+            foreach ($unique as $recipient) {
+            $param = [];
             $param['to']=$recipient['mail']; // 收件地址
             $param['fromName']=$recipient['name']; // 收件人名称
             $param['subject']=$Subject; // 邮件标题
