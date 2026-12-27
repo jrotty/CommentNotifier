@@ -16,9 +16,9 @@ use Widget\Comments\Edit;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require dirname(__FILE__) . '/PHPMailer/PHPMailer.php';
-require dirname(__FILE__) . '/PHPMailer/SMTP.php';
-require dirname(__FILE__) . '/PHPMailer/Exception.php';
+require_once dirname(__FILE__) . '/PHPMailer/PHPMailer.php';
+require_once dirname(__FILE__) . '/PHPMailer/SMTP.php';
+require_once dirname(__FILE__) . '/PHPMailer/Exception.php';
 
 /**
  *  typecho评论邮件提醒插件/用户账号密码找回插件,要求Typecho1.2及以上<br>其他付费产品：<a href="https://shop.typecho.show/" target="_blank" rel="noopener noreferrer">https://shop.typecho.show/</a>
@@ -196,18 +196,11 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         $form->addInput($fromName->addRule('required', _t('发件人昵称必填!')));
 
         // 收件邮箱
-        $adminfrom = new Form\Element\Text('adminfrom', NULL, NULL, _t('站长收件邮箱'), _t('遇到待审核评论或文章作者邮箱为空时，评论提醒会发送到此邮箱地址！'));
-        
+        $adminfrom = new Form\Element\Text('adminfrom', NULL, NULL, _t('站长收件邮箱'), _t('遇到待审核评论或文章作者邮箱为空时，评论提醒会发送到此邮箱地址！插件设置下方的测试邮件功能也会发送至站长邮箱！'));
+        $adminfrom->addRule('required', _t('必须填写站长邮箱!'));
         
         $zznotice = new Form\Element\Radio('zznotice', array('0' => _t('通知'), '1' => _t('不通知'),), '0', _t('是否通知站长'), _t('因为站长可能有其他接受评论通知的方式，不想再重复接收可选择不通知'));
-        $zznoticeValue = \Typecho\Request::getInstance()->get('zznotice');
-        if (null === $zznoticeValue && empty($_GET['activate'])) {
-            $plugin = Helper::options()->plugin('CommentNotifier');
-            $zznoticeValue = isset($plugin->zznotice) ? $plugin->zznotice : '0';
-        }
-        if ('1' !== (string) $zznoticeValue) {
-            $adminfrom->addRule('required', _t('启用站长通知时必须填写收件邮箱!'));
-        }
+
         $adminfrom->addRule('email', _t('站长收件邮箱格式错误!'));
         $form->addInput($adminfrom);
         $form->addInput($zznotice);
@@ -215,14 +208,21 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         
         $rewrite='';if(Helper::options()->rewrite==0){$rewrite='index.php/';}
         $apiurl=Helper::options()->siteUrl.$rewrite.'zemail';
-        $testurl='#'; 
+        $testurl='#';
         if(empty($_GET['activate'])){
         $plugin = Helper::options()->plugin('CommentNotifier');
-        $testurl=$apiurl.'?subject=标题&html=测试内容&to='.$plugin->adminfrom.'&fromName='.$plugin->fromName.'&auth='.$plugin->auth;
+        $testurl=$apiurl.'?'.http_build_query([
+            'subject' => 'CommentNotifier 测试邮件',
+            'html' => '这是一封测试邮件，收到即表示发信正常。',
+            'to' => $plugin->adminfrom,
+            'fromName' => $plugin->fromName,
+            'auth' => $plugin->auth,
+        ]);
         }
         
         // 表情重载函数
-        $biaoqing = new Form\Element\Text('biaoqing', NULL, NULL, _t('表情重载'), _t('请填写您博客主题评论表情函数名，如：parseBiaoQing（我的Plain,Sinner,Dinner,Store主题），Mirages::parseBiaoqing（Mirages主题），（此项非必填项具体函数名请咨询主题作者，填写后邮件提醒将支持显示表情，更换主题后请同步更换此项内容或者删除此项内容）<p class="smtp">设置好插件所有设置参数并保存设置后，可以点击下方链接进行测试邮件是否发信正常<br><a href="'.$testurl.'" target="_blank" rel="noopener noreferrer">点击测试邮件发信是否正常【仅适用于SMTP模式】</a></p>'));
+        $biaoqing = new Form\Element\Text('biaoqing', NULL, NULL, _t('表情重载'), _t('请填写您博客主题评论表情函数名，如：parseBiaoQing（我的Plain,Sinner,Dinner,Store主题），Mirages::parseBiaoqing（Mirages主题），（此项非必填项具体函数名请咨询主题作者，填写后邮件提醒将支持显示表情，更换主题后请同步更换此项内容或者删除此项内容）<div>
+<h3>测试:</h3></div><p>设置好插件所有设置参数并保存设置后，可以点击下方链接进行测试邮件是否发信正常</span></p><p><a href="'.$testurl.'" target="_blank" rel="noopener noreferrer">点击测试邮件发信是否正常【自动适配当前发信方式：SMTP / 阿里云推送 / API】</a></p>'));
         $form->addInput($biaoqing);
         
         
@@ -430,6 +430,9 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
                 $Subject = '你的《' . $comment->title . '》文章有了新的评论';
             }
             foreach ($unique as $recipient) {
+                if (empty($recipient['mail'])) {
+                    continue;
+                }
             $param = [];
             $param['to']=$recipient['mail']; // 收件地址
             $param['fromName']=$recipient['name']; // 收件人名称
@@ -460,11 +463,9 @@ public static function send($param){
     // 消除下方注释后这里会睡眠10秒，可测试异步提交是否真正提速了
     //sleep(10);
     if($plugin->tuisongtype=='aliyun'){
-        self::aliyun($param);
-    }else{
-        self::zemail($param);
+        return self::aliyun($param);
     }
-    
+    return self::zemail($param);
 }
    
     
@@ -503,8 +504,7 @@ try {
             $mail->isHTML(); // 邮件为HTML格式
             // 邮件内容
             $mail->Body = $param['html'];
-            $mail->send();
-            $flag = TRUE;
+            $flag = $mail->send();
 
             // 记录日志
             if ($plugin->log) {
@@ -558,22 +558,18 @@ try {
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         // 关闭请求
         curl_close($ch);
-        // 成功标识
-        $flag = TRUE;
+        // 成功标识：无论是否开启日志，均按 curl 错误码与 HTTP 状态码判定
+        $flag = !$errno && $httpCode < 400;
         // 如果开启了Debug
         if ($plugin->log) {
             // 记录时间
             $log = '[Zemail] ' . date('Y-m-d H:i:s') . ': ' . PHP_EOL;
             // 如果失败
             if ( $errno ) {
-                // 设置失败
-                $flag = FALSE;
                 $log .= _t('邮件发送失败, 错误代码：' . $errno . '，错误提示: ' . $error . PHP_EOL);
             }
             // 如果失败
             if ( 400 <= $httpCode ) {
-                // 设置失败
-                $flag = FALSE;
                 // 尝试转换json
                 if ( $json = json_decode($result) ) {
                     $log .= _t('邮件发送失败，错误代码：' . $json->Code . '，错误提示：' . $json->Message . PHP_EOL);
@@ -684,22 +680,18 @@ try {
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         // 关闭请求
         curl_close($ch);
-        // 成功标识
-        $flag = TRUE;
+        // 成功标识：无论是否开启日志，均按 curl 错误码与 HTTP 状态码判定
+        $flag = !$errno && $httpCode < 400;
         // 如果开启了Debug
         if ($plugin->log) {
             // 记录时间
             $log = '[Aliyun] ' . date('Y-m-d H:i:s') . ': ' . PHP_EOL;
             // 如果失败
             if ( $errno ) {
-                // 设置失败
-                $flag = FALSE;
                 $log .= _t('邮件发送失败, 错误代码：' . $errno . '，错误提示: ' . $error . PHP_EOL);
             }
             // 如果失败
             if ( 400 <= $httpCode ) {
-                // 设置失败
-                $flag = FALSE;
                 // 尝试转换json
                 if ( $json = json_decode($result) ) {
                     $log .= _t('邮件发送失败，错误代码：' . $json->Code . '，错误提示：' . $json->Message . PHP_EOL);
