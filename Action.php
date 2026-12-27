@@ -1,5 +1,4 @@
 <?php
-use Typecho\widget;
 use Widget\Options;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;

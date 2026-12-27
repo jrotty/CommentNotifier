@@ -38,7 +38,7 @@ function editTheme($file)
 {
     $template = Plugin::configStr('template', 'default');
     $path = dirname(__FILE__) . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . $template . DIRECTORY_SEPARATOR . $file;
-    if (file_exists($path) && is_writeable($path)) {
+    if (file_exists($path) && is_writable($path)) {
         $handle = fopen($path, 'wb');
         if ($handle && fwrite($handle, Options::alloc()->request->content)) {
             fclose($handle);
@@ -141,7 +141,7 @@ class CommentNotifier_Console extends Typecho_Widget
     {
         $template = Plugin::configStr('template', 'default');
         $path = '/template/' . $template;
-        return is_writeable($this->_dir . $path . '/' . $this->_currentFile);
+        return is_writable($this->_dir . $path . '/' . $this->_currentFile);
     }
 
     /**
@@ -227,7 +227,7 @@ class CommentNotifier_Console extends Typecho_Widget
                         <li><?php _e("评论人昵称：{author}"); ?></li>
                         <li><?php _e("评论者邮箱：{mail}"); ?></li>
                         <li><?php _e("评论者邮箱md5：{md5}"); ?></li>
-                        <li><?php _e("评论者ip：{ip}"); ?></li>
+                        <li><?php _e("评论者IP：{ip}"); ?></li>
                         <li><?php _e("评论楼层链接：{permalink}"); ?></li>
                         
                         <?php if ($request->file == 'guest.html'): ?>

@@ -21,11 +21,11 @@ require dirname(__FILE__) . '/PHPMailer/SMTP.php';
 require dirname(__FILE__) . '/PHPMailer/Exception.php';
 
 /**
- * typecho评论邮件提醒插件/用户账号密码找回插件,要求typecho1.2及以上<br>其他付费产品：<a href="https://shop.typecho.show/"target="_blank" rel="noopener noreferrer">https://shop.typecho.show/</a>
+ *  typecho评论邮件提醒插件/用户账号密码找回插件,要求Typecho1.2及以上<br>其他付费产品：<a href="https://shop.typecho.show/" target="_blank" rel="noopener noreferrer">https://shop.typecho.show/</a>
  * 
  * @package CommentNotifier
  * @author 泽泽社长
- * @version 1.9.2
+ * @version 2.0.0
  * @link https://github.com/jrotty/CommentNotifier
  */
 
@@ -110,12 +110,12 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         $form->addInput($tuisongtype);
         $tuisongtype->setAttribute('id', 'tuisongtype');
 
-        $stmplayout = new Layout();
-        $stmplayout->html(_t('<h3>邮件SMTP服务配置:</h3>'));
-        $form->addItem($stmplayout);
+        $smtplayout = new Layout();
+        $smtplayout->html(_t('<h3>邮件SMTP服务配置:</h3>'));
+        $form->addItem($smtplayout);
         // SMTP服务地址
-        $STMPHost = new Form\Element\Text('STMPHost', NULL, 'smtp.qq.com', _t('SMTP服务器地址'), _t('如:smtp.163.com,smtp.gmail.com,smtp.exmail.qq.com,smtp.sohu.com,smtp.sina.com'));
-        $form->addInput($STMPHost);
+        $SMTPHost = new Form\Element\Text('SMTPHost', NULL, 'smtp.qq.com', _t('SMTP服务器地址'), _t('如:smtp.163.com,smtp.gmail.com,smtp.exmail.qq.com,smtp.sohu.com,smtp.sina.com'));
+        $form->addInput($SMTPHost);
 
         // SMTP用户名
         $SMTPUserName = new Form\Element\Text('SMTPUserName', NULL, NULL, _t('SMTP登录用户'), _t('SMTP登录用户名，一般为邮箱地址'));
@@ -141,8 +141,8 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         // SMTP server port
         $SMTPPort = new Form\Element\Text('SMTPPort', NULL, '25', _t('SMTP服务端口'), _t('默认25 SSL为465 TLS为587'));
         $form->addInput($SMTPPort);
-        $stmplayout->setAttribute('class', 'typecho-option smtp');
-        $STMPHost->setAttribute('class', 'typecho-option smtp');
+        $smtplayout->setAttribute('class', 'typecho-option smtp');
+        $SMTPHost->setAttribute('class', 'typecho-option smtp');
         $SMTPUserName->setAttribute('class', 'typecho-option smtp');
         $from->setAttribute('class', 'typecho-option smtp');
         $SMTPPassword->setAttribute('class', 'typecho-option smtp');
@@ -179,9 +179,9 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         $api_section = new Layout();
         // 区块标题
         $api_section->html('<h2>API发送设置</h2>');
-        $form->addItem($ali_section);
+        $form->addItem($api_section);
         // 发件api
-        $api_url = new Form\Element\Text('api_url', NULL, NULL, _t('api地址'), _t('请填写用于发送的api链接，需要服务器支持curl函数，部分虚拟主机可能并不能用curl,自己api将插件目录下的zemailapi文件夹放到用于构建api的服务器，然后配置config.php文件即可'));
+        $api_url = new Form\Element\Text('api_url', NULL, NULL, _t('api地址'), _t('请填写用于发送的api链接，需要服务器支持curl函数，部分虚拟主机可能并不能用curl,自己api将插件目录下的zemailapi文件夹放到用于构建api的服务器，然后配置config.php文件即可<br>公益API：https://typecho.fans/mailapi/mail/?auth=storetypechofans （仅用于测试，随时可能倒闭）'));
         $form->addInput($api_url);
         
         $api_url->setAttribute('class', 'typecho-option api');
@@ -200,7 +200,7 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
         $form->addInput($adminfrom->addRule('required', _t('收件邮箱必填!')));
         
         
-        $zznotice = new Form\Element\Radio('zznotice', array('0' => _t('通知'), '1' => _t('不通知'),), '0', _t('是否通知站长'), _t('因为站长可能有其他接受评论通知的方式，不想在重复接受邮件通知可选择不通知'));
+        $zznotice = new Form\Element\Radio('zznotice', array('0' => _t('通知'), '1' => _t('不通知'),), '0', _t('是否通知站长'), _t('因为站长可能有其他接受评论通知的方式，不想再重复接收可选择不通知'));
         $form->addInput($zznotice);
         
         
@@ -463,7 +463,7 @@ try {
             $mail->CharSet = PHPMailer::CHARSET_UTF8;
             $mail->Encoding = PHPMailer::ENCODING_BASE64;
             $mail->isSMTP();
-            $mail->Host = $plugin->STMPHost; // SMTP 服务地址
+            $mail->Host = $plugin->SMTPHost; // SMTP 服务地址
             $mail->SMTPAuth = true; // 开启认证
             $mail->Username = $plugin->SMTPUserName; // SMTP 用户名
             $mail->Password = $plugin->SMTPPassword; // SMTP 密码
@@ -478,6 +478,7 @@ try {
             // 邮件内容
             $mail->Body = $param['html'];
             $mail->send();
+            $flag = TRUE;
 
             // 记录日志
             if ($plugin->log) {
@@ -810,7 +811,7 @@ try {
         $filePath = dirname(__FILE__) . '/template/' . $templateDir . '/' . $template;
 
         if (!file_exists($filePath)) {//如果模板文件缺失就调用根目录下的default文件夹中用于垫底的模板
-            $filePath = dirname(__FILE__) . 'template/default/' . $template;
+            $filePath = dirname(__FILE__) . '/template/default/' . $template;
         }
 
         return file_get_contents($filePath);
