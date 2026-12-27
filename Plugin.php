@@ -197,10 +197,19 @@ $('.'+$("#tuisongtype :radio:checked").val()).show();
 
         // 收件邮箱
         $adminfrom = new Form\Element\Text('adminfrom', NULL, NULL, _t('站长收件邮箱'), _t('遇到待审核评论或文章作者邮箱为空时，评论提醒会发送到此邮箱地址！'));
-        $form->addInput($adminfrom->addRule('required', _t('收件邮箱必填!')));
         
         
         $zznotice = new Form\Element\Radio('zznotice', array('0' => _t('通知'), '1' => _t('不通知'),), '0', _t('是否通知站长'), _t('因为站长可能有其他接受评论通知的方式，不想再重复接收可选择不通知'));
+        $zznoticeValue = \Typecho\Request::getInstance()->get('zznotice');
+        if (null === $zznoticeValue && empty($_GET['activate'])) {
+            $plugin = Helper::options()->plugin('CommentNotifier');
+            $zznoticeValue = isset($plugin->zznotice) ? $plugin->zznotice : '0';
+        }
+        if ('1' !== (string) $zznoticeValue) {
+            $adminfrom->addRule('required', _t('启用站长通知时必须填写收件邮箱!'));
+        }
+        $adminfrom->addRule('email', _t('站长收件邮箱格式错误!'));
+        $form->addInput($adminfrom);
         $form->addInput($zznotice);
         
         
